@@ -1,4 +1,4 @@
-// src/pages/Dashboard.jsx - UPDATED WITH ALL STATS
+// src/pages/Dashboard.jsx
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -7,14 +7,39 @@ import { useBed } from '../context/BedContext';
 import { useInventory } from '../context/InventoryContext';
 
 const Dashboard = () => {
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { getDashboardStats, getQueuePredictions, doctors, clearAllData } = useQueue();
+  const { user, logout } = useAuth();
+
+  // ✅ Queue context
+  const {
+    doctors = [],
+    getDashboardStats,
+    getQueuePredictions,
+    clearAllData
+  } = useQueue();
+
+  // ✅ Bed & Inventory
   const { getBedStats } = useBed();
   const { getInventoryStats } = useInventory();
 
-  const stats = getDashboardStats();
-  const predictions = getQueuePredictions();
+  // ✅ SAFE function calls
+  const stats = typeof getDashboardStats === 'function'
+    ? getDashboardStats()
+    : {
+        waitingPatients: 0,
+        inProgressPatients: 0,
+        availableDoctors: 0,
+        emergencyPatients: 0
+      };
+
+  const predictions = typeof getQueuePredictions === 'function'
+    ? getQueuePredictions()
+    : {
+        currentWait: 'No data',
+        averageWait: 'No data',
+        peakHour: 'No data'
+      };
+
   const bedStats = getBedStats();
   const inventoryStats = getInventoryStats();
 
@@ -24,191 +49,111 @@ const Dashboard = () => {
   };
 
   const handleResetData = () => {
-    if (window.confirm('⚠️ Reset all data to demo state?\nThis will clear all patients, queue, beds, and inventory.\nThis action cannot be undone.')) {
+    if (
+      window.confirm(
+        '⚠️ Reset all demo data?\nThis will clear patients, queue, beds, inventory.\nContinue?'
+      )
+    ) {
       clearAllData();
     }
   };
 
-  const dashboardCards = [
-    { 
-      title: 'Patients in Queue', 
-      value: stats.waitingPatients, 
-      icon: '📋', 
-      color: '#1976d2', 
-      path: '/queue',
-      subtitle: `${stats.inProgressPatients} in consultation`
-    },
-    { 
-      title: 'Available Doctors', 
-      value: stats.availableDoctors, 
-      icon: '👨‍⚕️', 
-      color: '#2e7d32', 
-      path: '/doctors',
-      subtitle: `${doctors.length} total doctors`
-    },
-    { 
-      title: 'Beds Available', 
-      value: `${bedStats.occupiedBeds}/${bedStats.totalBeds}`, 
-      icon: '🛏️', 
-      color: '#ed6c02', 
-      path: '/beds',
-      subtitle: `${bedStats.vacantBeds} vacant (${bedStats.occupancyRate}% occupied)`
-    },
-    { 
-      title: 'Low Stock Items', 
-      value: inventoryStats.lowStockItems, 
-      icon: '⚠️', 
-      color: '#d32f2f', 
-      path: '/inventory',
-      subtitle: `${inventoryStats.criticalItems} critical`
-    },
-  ];
-
   return (
     <div className="page-content">
+      {/* HEADER */}
       <div className="page-header">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <div>
             <h1 className="page-title">Hospital Dashboard</h1>
-            <p className="page-subtitle">Real-time monitoring and analytics</p>
+            <p className="page-subtitle">Real-time monitoring & analytics</p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '14px', color: '#7f8c8d' }}>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <span style={{ fontSize: '14px' }}>
               Welcome, <strong>{user?.name}</strong> ({user?.role})
             </span>
-            <button 
-              className="btn btn-outline" 
-              onClick={handleLogout}
-              style={{ padding: '8px 15px' }}
-            >
+            <button className="btn btn-outline" onClick={handleLogout}>
               Logout
             </button>
           </div>
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* STATS CARDS */}
       <div className="cards-grid">
-        {dashboardCards.map((card, index) => (
-          <div 
-            key={index} 
-            className="card" 
-            onClick={() => navigate(card.path)}
-            style={{ 
-              cursor: 'pointer', 
-              borderTop: `4px solid ${card.color}`,
-              transition: 'transform 0.2s',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-            onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div className="card-value" style={{ color: card.color, fontSize: '32px', marginBottom: '5px' }}>
-                  {card.value}
-                </div>
-                <div className="card-title" style={{ fontSize: '18px', fontWeight: '600', color: '#2c3e50' }}>
-                  {card.title}
-                </div>
-                {card.subtitle && (
-                  <div style={{ fontSize: '14px', color: '#7f8c8d', marginTop: '5px' }}>
-                    {card.subtitle}
-                  </div>
-                )}
-              </div>
-              <div style={{ fontSize: '40px', color: card.color }}>
-                {card.icon}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Quick Stats & Actions Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', marginTop: '20px' }}>
-        {/* Left: Queue Predictions */}
-        <div className="card">
-          <h3 style={{ marginBottom: '20px', color: '#2c3e50' }}>Queue Predictions</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
-            <div>
-              <div style={{ fontSize: '14px', color: '#7f8c8d', marginBottom: '5px' }}>Current Wait Time</div>
-              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#3498db' }}>{predictions.currentWait}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '14px', color: '#7f8c8d', marginBottom: '5px' }}>Peak Hours</div>
-              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#e74c3c' }}>{predictions.peakHour}</div>
-            </div>
-            <div>
-              <div style={{ fontSize: '14px', color: '#7f8c8d', marginBottom: '5px' }}>Average Wait</div>
-              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#2ecc71' }}>{predictions.averageWait}</div>
-            </div>
-          </div>
+        <div className="card" onClick={() => navigate('/queue')}>
+          <h3>Patients Waiting</h3>
+          <h1>{stats.waitingPatients}</h1>
+          <p>{stats.inProgressPatients} in consultation</p>
         </div>
 
-        {/* Right: Quick Actions */}
-        <div className="card">
-          <h3 style={{ marginBottom: '20px', color: '#2c3e50' }}>Quick Actions</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <button 
-              className="btn btn-primary"
-              onClick={() => navigate('/register-patient')}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              Register New Patient
-            </button>
-            <button 
-              className="btn btn-outline"
-              onClick={() => navigate('/queue')}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              View Queue Status
-            </button>
-            <button 
-              className="btn btn-outline"
-              onClick={() => navigate('/beds')}
-              style={{ width: '100%', justifyContent: 'center' }}
-            >
-              Manage Beds
-            </button>
-            <button 
-              className="btn btn-danger"
-              onClick={handleResetData}
-              style={{ width: '100%', justifyContent: 'center', marginTop: '10px' }}
-            >
-              🔄 Reset All Data
-            </button>
-          </div>
+        <div className="card" onClick={() => navigate('/doctors')}>
+          <h3>Doctors Available</h3>
+          <h1>{stats.availableDoctors}</h1>
+          <p>{doctors.length} total doctors</p>
+        </div>
+
+        <div className="card" onClick={() => navigate('/beds')}>
+          <h3>Bed Occupancy</h3>
+          <h1>
+            {bedStats.occupiedBeds}/{bedStats.totalBeds}
+          </h1>
+          <p>{bedStats.vacantBeds} beds vacant</p>
+        </div>
+
+        <div className="card" onClick={() => navigate('/inventory')}>
+          <h3>Low Stock Items</h3>
+          <h1>{inventoryStats.lowStockItems}</h1>
+          <p>{inventoryStats.criticalItems} critical</p>
         </div>
       </div>
 
-      {/* Recent Activity */}
+      {/* QUEUE PREDICTIONS */}
       <div className="card" style={{ marginTop: '20px' }}>
-        <h3 style={{ marginBottom: '20px', color: '#2c3e50' }}>System Status</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '15px' }}>
-          <div style={{ padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
-            <div style={{ fontSize: '14px', color: '#7f8c8d' }}>Data Status</div>
-            <div style={{ fontSize: '16px', fontWeight: '500', color: '#2ecc71' }}>✅ All Data Persisted</div>
-            <div style={{ fontSize: '12px', color: '#7f8c8d', marginTop: '5px' }}>
-              Refresh browser to test persistence
-            </div>
+        <h3>Queue Predictions</h3>
+        <div style={{ display: 'flex', gap: '40px' }}>
+          <div>
+            <p>Current Wait</p>
+            <h2>{predictions.currentWait}</h2>
           </div>
-          <div style={{ padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
-            <div style={{ fontSize: '14px', color: '#7f8c8d' }}>Inventory Value</div>
-            <div style={{ fontSize: '16px', fontWeight: '500', color: '#2c3e50' }}>₹{inventoryStats.totalValue}</div>
-            <div style={{ fontSize: '12px', color: '#7f8c8d', marginTop: '5px' }}>
-              {inventoryStats.totalItems} total items
-            </div>
+          <div>
+            <p>Average Wait</p>
+            <h2>{predictions.averageWait}</h2>
           </div>
-          <div style={{ padding: '15px', background: '#f8f9fa', borderRadius: '8px' }}>
-            <div style={{ fontSize: '14px', color: '#7f8c8d' }}>Bed Occupancy</div>
-            <div style={{ fontSize: '16px', fontWeight: '500', color: bedStats.occupancyRate > 80 ? '#e74c3c' : '#2ecc71' }}>
-              {bedStats.occupancyRate}%
-            </div>
-            <div style={{ fontSize: '12px', color: '#7f8c8d', marginTop: '5px' }}>
-              {bedStats.occupiedBeds} of {bedStats.totalBeds} beds occupied
-            </div>
+          <div>
+            <p>Peak Hours</p>
+            <h2>{predictions.peakHour}</h2>
           </div>
         </div>
+      </div>
+
+      {/* QUICK ACTIONS */}
+      <div className="card" style={{ marginTop: '20px' }}>
+        <h3>Quick Actions</h3>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" onClick={() => navigate('/register-patient')}>
+            Register Patient
+          </button>
+          <button className="btn btn-outline" onClick={() => navigate('/queue')}>
+            View Queue
+          </button>
+          <button className="btn btn-outline" onClick={() => navigate('/beds')}>
+            Manage Beds
+          </button>
+          <button className="btn btn-danger" onClick={handleResetData}>
+            Reset All Data
+          </button>
+        </div>
+      </div>
+
+      {/* SYSTEM STATUS */}
+      <div className="card" style={{ marginTop: '20px' }}>
+        <h3>System Status</h3>
+        <p>✅ LocalStorage persistence enabled</p>
+        <p>💊 Inventory Value: ₹{inventoryStats.totalValue}</p>
+        <p>
+          🛏️ Bed Occupancy: {bedStats.occupancyRate}%
+        </p>
       </div>
     </div>
   );

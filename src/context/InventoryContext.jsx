@@ -223,77 +223,90 @@ export const InventoryProvider = ({ children }) => {
       .filter(item => item.category === 'medicine')
       .map(item => ({
         id: item.id,
-        name: item.itemName,
+        itemName: item.itemName,
         available: item.quantity,
         unit: item.unit,
         category: item.subCategory
       }));
   };
 
-  // Issue prescription
-  const issuePrescription = (patientName, patientId, items, doctorName) => {
-    const insufficientItems = [];
-    
-    items.forEach(prescribedItem => {
-      const inventoryItem = inventory.find(item => item.id === prescribedItem.itemId);
-      if (!inventoryItem) return;
-      
-      if (inventoryItem.quantity < prescribedItem.quantity) {
-        insufficientItems.push({
-          itemName: inventoryItem.itemName,
-          requested: prescribedItem.quantity,
-          available: inventoryItem.quantity
-        });
-      }
-    });
+ const issuePrescription = (patientName, patientId, items, doctorName) => {
+  const insufficientItems = [];
 
-    if (insufficientItems.length > 0) {
+  // 1️⃣ Check stock
+  items.forEach(prescribedItem => {
+    const inventoryItem = inventory.find(
+      item => item.id === Number(prescribedItem.itemId)
+    );
+    if (!inventoryItem) return;
+
+    if (inventoryItem.quantity < prescribedItem.quantity) {
+      insufficientItems.push({
+        itemName: inventoryItem.itemName,
+        requested: prescribedItem.quantity,
+        available: inventoryItem.quantity
+      });
+    }
+  });
+
+  if (insufficientItems.length > 0) {
+    return {
+      success: false,
+      message: 'Insufficient stock for some items',
+      insufficientItems
+    };
+  }
+
+  // 2️⃣ Reduce inventory
+  const updatedInventory = inventory.map(item => {
+    const prescribedItem = items.find(
+      pi => Number(pi.itemId) === item.id
+    );
+
+    if (prescribedItem) {
       return {
-        success: false,
-        message: 'Insufficient stock for some items',
-        insufficientItems
+        ...item,
+        quantity: item.quantity - prescribedItem.quantity
       };
     }
+    return item;
+  });
 
-    const updatedInventory = inventory.map(item => {
-      const prescribedItem = items.find(pi => pi.itemId === item.id);
-      if (prescribedItem) {
-        return {
-          ...item,
-          quantity: item.quantity - prescribedItem.quantity
-        };
-      }
-      return item;
-    });
+  setInventory(updatedInventory);
 
-    setInventory(updatedInventory);
-
-    const prescriptionRecord = {
-      id: prescriptionHistory.length + 1,
-      patientName,
-      patientId,
-      doctorName,
-      date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      items: items.map(item => {
-        const inventoryItem = inventory.find(i => i.id === item.itemId);
-        return {
-          itemName: inventoryItem.itemName,
-          quantity: item.quantity,
-          unit: inventoryItem.unit
-        };
-      }),
-      totalItems: items.reduce((sum, item) => sum + item.quantity, 0)
-    };
-
-    setPrescriptionHistory(prev => [...prev, prescriptionRecord]);
-
-    return {
-      success: true,
-      message: 'Prescription issued successfully',
-      prescriptionId: prescriptionRecord.id
-    };
+  // 3️⃣ Save prescription history
+  const prescriptionRecord = {
+    id: prescriptionHistory.length + 1,
+    patientName,
+    patientId,
+    doctorName,
+    date: new Date().toISOString().split('T')[0],
+    time: new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    }),
+    items: items.map(item => {
+      const inventoryItem = inventory.find(
+        i => i.id === Number(item.itemId)
+      );
+      return {
+        itemName: inventoryItem.itemName,
+        quantity: item.quantity,
+        unit: inventoryItem.unit
+      };
+    }),
+    totalItems: items.reduce((sum, item) => sum + item.quantity, 0)
   };
+
+  setPrescriptionHistory(prev => [...prev, prescriptionRecord]);
+
+  return {
+    success: true,
+    message: 'Prescription issued successfully',
+    prescriptionId: prescriptionRecord.id
+  };
+};
+
 
   // Restock item
   const restockItem = (itemId, quantity, supplier = null, price = null) => {

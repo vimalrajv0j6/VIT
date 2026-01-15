@@ -1,5 +1,5 @@
 // src/pages/QueueStatus.jsx
-import React, { useState } from 'react';
+import React, { useState ,useMemo  } from 'react';
 import { useQueue } from '../context/QueueContext';
 import { useBed } from '../context/BedContext';
 import { useInventory } from '../context/InventoryContext';
@@ -27,7 +27,10 @@ const QueueStatus = () => {
       ? queue.filter(p => p.priority === 'emergency')
       : queue.filter(p => p.status === filter);
 
-  const availableMedicines = getMedicinesForPrescription();
+  const availableMedicines = useMemo(() => {
+  return getMedicinesForPrescription();
+}, [getMedicinesForPrescription]);
+
   const bedStats = getBedStats();
   const predictions = getQueuePredictions();
 
@@ -92,38 +95,50 @@ const QueueStatus = () => {
     updated[index][field] = field === 'quantity' ? parseInt(value) || 1 : value;
     setPrescriptionItems(updated);
   };
-
   const handleSubmitPrescription = () => {
-    if (!currentPatientForPrescription) return;
-    
-    const validItems = prescriptionItems.filter(item => item.itemId && item.quantity > 0);
-    if (validItems.length === 0) {
-      alert('Please add at least one medicine to the prescription');
-      return;
-    }
+  if (!currentPatientForPrescription) return;
 
-    const result = issuePrescription(
-      currentPatientForPrescription.name,
-      currentPatientForPrescription.token,
-      validItems,
-      currentPatientForPrescription.doctor
+  const validItems = prescriptionItems.filter(
+    item => item.itemId && item.quantity > 0
+  );
+
+  if (validItems.length === 0) {
+    alert('Please add at least one medicine to the prescription');
+    return;
+  }
+
+  const result = issuePrescription(
+    currentPatientForPrescription.name,
+    currentPatientForPrescription.token,
+    validItems,
+    currentPatientForPrescription.doctor
+  );
+
+  if (result.success) {
+    alert(`✅ Prescription #${result.prescriptionId} issued successfully!`);
+    completeConsultation(currentPatientForPrescription.token, false);
+  } else {
+    const insufficient = result.insufficientItems || [];
+
+    alert(
+      `❌ ${result.message}\n\nInsufficient stock for:\n${
+        insufficient.length > 0
+          ? insufficient
+              .map(
+                item =>
+                  `- ${item.itemName}: Need ${item.requested}, Available ${item.available}`
+              )
+              .join('\n')
+          : 'Unknown inventory issue'
+      }`
     );
+  }
 
-    if (result.success) {
-      alert(`✅ Prescription #${result.prescriptionId} issued successfully! Inventory updated.`);
-      completeConsultation(currentPatientForPrescription.token, false);
-    } else {
-      alert(`❌ ${result.message}\n\nInsufficient stock for:\n${
-        result.insufficientItems?.map(item => 
-          `- ${item.itemName}: Need ${item.requested}, Have ${item.available}`
-        ).join('\n')
-      }`);
-    }
+  setShowPrescriptionModal(false);
+  setCurrentPatientForPrescription(null);
+  setPrescriptionItems([{ itemId: '', quantity: 1 }]);
+};
 
-    setShowPrescriptionModal(false);
-    setCurrentPatientForPrescription(null);
-    setPrescriptionItems([{ itemId: '', quantity: 1 }]);
-  };
 
   // Get wait time for a patient
   const getPatientWaitTime = (patient) => {
@@ -699,7 +714,7 @@ const QueueStatus = () => {
                     <option value="">Select Medicine</option>
                     {availableMedicines.map(medicine => (
                       <option key={medicine.id} value={medicine.id}>
-                        {medicine.name} ({medicine.available} {medicine.unit} available)
+                        {medicine.itemName} ({medicine.available} {medicine.unit} available)
                       </option>
                     ))}
                   </select>
