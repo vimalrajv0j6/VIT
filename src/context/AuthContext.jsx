@@ -1,163 +1,91 @@
+// src/context/AuthContext.jsx
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
 
-/* ================= HOSPITAL USERS (FIXED) ================= */
+/* ================= HOSPITAL USERS ================= */
 
 const HOSPITAL_USERS = [
-  // ADMIN
-  {
-    username: "admin",
-    password: "1234",
-    role: "admin",
-    userType: "hospital",
-    name: "Admin"
-  },
+  { username: "admin", password: "1234", role: "admin", userType: "hospital", name: "Admin" },
+  { username: "reception", password: "1234", role: "reception", userType: "hospital", name: "Reception" },
 
-  // RECEPTION
-  {
-    username: "reception",
-    password: "1234",
-    role: "reception",
-    userType: "hospital",
-    name: "Reception"
-  },
-
-  // DOCTORS (11)
-  {
-    username: "drarun",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Arun Kumar",
-    doctorName: "Dr. Arun Kumar"
-  },
-  {
-    username: "drpriya",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Priya Sharma",
-    doctorName: "Dr. Priya Sharma"
-  },
-  {
-    username: "drramesh",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Ramesh Iyer",
-    doctorName: "Dr. Ramesh Iyer"
-  },
-  {
-    username: "drsneha",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Sneha Reddy",
-    doctorName: "Dr. Sneha Reddy"
-  },
-  {
-    username: "drvikram",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Vikram Singh",
-    doctorName: "Dr. Vikram Singh"
-  },
-  {
-    username: "dranjali",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Anjali Mehta",
-    doctorName: "Dr. Anjali Mehta"
-  },
-  {
-    username: "drkarthik",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Karthik Raj",
-    doctorName: "Dr. Karthik Raj"
-  },
-  {
-    username: "drneha",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Neha Patel",
-    doctorName: "Dr. Neha Patel"
-  },
-  {
-    username: "drsuresh",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Suresh Rao",
-    doctorName: "Dr. Suresh Rao"
-  },
-  {
-    username: "drdivya",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Divya Nair",
-    doctorName: "Dr. Divya Nair"
-  },
-  {
-    username: "drsharma",
-    password: "1234",
-    role: "doctor",
-    userType: "hospital",
-    name: "Dr. Sharma",
-    doctorName: "Dr. Sharma"
-  }
+  // 11 DOCTORS
+  { username: "drarun", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Arun Kumar", name: "Dr. Arun Kumar" },
+  { username: "drpriya", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Priya Sharma", name: "Dr. Priya Sharma" },
+  { username: "drramesh", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Ramesh Iyer", name: "Dr. Ramesh Iyer" },
+  { username: "drsneha", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Sneha Reddy", name: "Dr. Sneha Reddy" },
+  { username: "drvikram", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Vikram Singh", name: "Dr. Vikram Singh" },
+  { username: "dranjali", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Anjali Mehta", name: "Dr. Anjali Mehta" },
+  { username: "drkarthik", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Karthik Raj", name: "Dr. Karthik Raj" },
+  { username: "drneha", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Neha Patel", name: "Dr. Neha Patel" },
+  { username: "drsuresh", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Suresh Rao", name: "Dr. Suresh Rao" },
+  { username: "drdivya", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Divya Nair", name: "Dr. Divya Nair" },
+  { username: "drsharma", password: "1234", role: "doctor", userType: "hospital", doctorName: "Dr. Sharma", name: "Dr. Sharma" }
 ];
-
-/* ================= PROVIDER ================= */
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("hospitalUser");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
+    const saved = localStorage.getItem("authUser");
+    if (saved) setUser(JSON.parse(saved));
   }, []);
 
   /* ================= LOGIN ================= */
+
   const login = (username, password) => {
-    const foundUser = HOSPITAL_USERS.find(
+    // 1️⃣ Hospital login
+    const hospitalUser = HOSPITAL_USERS.find(
       u => u.username === username && u.password === password
     );
 
-    if (!foundUser) {
-      return { success: false, message: "Invalid username or password" };
+    if (hospitalUser) {
+      setUser(hospitalUser);
+      localStorage.setItem("authUser", JSON.stringify(hospitalUser));
+      return { success: true, user: hospitalUser };
     }
 
-    setUser(foundUser);
-    localStorage.setItem("hospitalUser", JSON.stringify(foundUser));
+    // 2️⃣ Normal user login
+    const users = JSON.parse(localStorage.getItem("users")) || [];
+    const normalUser = users.find(
+      u => u.email === username && u.password === password
+    );
 
-    return { success: true, user: foundUser };
+    if (normalUser) {
+      const userObj = { ...normalUser, userType: "user" };
+      setUser(userObj);
+      localStorage.setItem("authUser", JSON.stringify(userObj));
+      return { success: true, user: userObj };
+    }
+
+    return { success: false };
   };
 
-  /* ================= LOGOUT ================= */
+  /* ================= USER REGISTER ================= */
+
+  const registerUser = (data) => {
+    const users = JSON.parse(localStorage.getItem("users")) || [];
+
+    // ❗ prevent duplicate email
+    const exists = users.find(u => u.email === data.email);
+    if (exists) {
+      return { success: false, message: "Account already exists" };
+    }
+
+    users.push(data);
+    localStorage.setItem("users", JSON.stringify(users));
+
+    return { success: true };
+  };
+
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("hospitalUser");
+    localStorage.removeItem("authUser");
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        login,
-        logout,
-        isAuthenticated: !!user
-      }}
-    >
+    <AuthContext.Provider value={{ user, login, registerUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

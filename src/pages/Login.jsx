@@ -26,14 +26,19 @@ const Login = () => {
     e.preventDefault();
     setError('');
 
-    const success = login(username.trim(), password.trim());
+    const loggedUser = login(username.trim(), password.trim());
 
-    if (!success) {
+    if (!loggedUser) {
       setError('Invalid username or password');
       return;
     }
 
-    navigate('/dashboard');
+    // 🔀 REDIRECT BASED ON USER TYPE
+    if (loggedUser.userType === 'user') {
+      navigate('/user/dashboard');
+    } else {
+      navigate('/dashboard');
+    }
   };
 
   const handleQuickLogin = (role) => {
@@ -44,10 +49,15 @@ const Login = () => {
     };
 
     const { username, password } = creds[role];
-    const success = login(username, password);
+    const loggedUser = login(username, password);
 
-    if (success) navigate('/dashboard');
-    else setError('Login failed');
+    if (loggedUser) {
+      loggedUser.userType === 'user'
+        ? navigate('/user/dashboard')
+        : navigate('/dashboard');
+    } else {
+      setError('Login failed');
+    }
   };
 
   return (
@@ -57,7 +67,7 @@ const Login = () => {
           <MedicalServicesIcon sx={{ fontSize: 60, color: 'primary.main' }} />
           <Typography variant="h4">Hospital Queue System</Typography>
           <Typography color="text.secondary">
-            Sign in to access the dashboard
+            Admin / Doctor / Reception / User Login
           </Typography>
         </Box>
 
@@ -66,7 +76,7 @@ const Login = () => {
         <form onSubmit={handleSubmit}>
           <TextField
             fullWidth
-            label="Username"
+            label="Username / Email"
             margin="normal"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -83,19 +93,22 @@ const Login = () => {
             required
           />
 
-          <Button
-            fullWidth
-            type="submit"
-            variant="contained"
-            size="large"
-            sx={{ mt: 3 }}
-          >
+          <Button fullWidth type="submit" variant="contained" sx={{ mt: 2 }}>
             SIGN IN
           </Button>
         </form>
 
+        {/* USER REGISTER */}
+        <Typography align="center" sx={{ mt: 2 }}>
+          New User?
+        </Typography>
+        <Button fullWidth onClick={() => navigate('/register')}>
+          Create User Account
+        </Button>
+
+        {/* QUICK LOGIN */}
         <Typography align="center" sx={{ my: 2 }}>
-          Quick Login
+          Quick Login (Hospital)
         </Typography>
 
         <Grid container spacing={2}>

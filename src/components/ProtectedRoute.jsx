@@ -1,16 +1,19 @@
+// src/components/ProtectedRoute.jsx
 import React from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-const ProtectedRoute = ({ children, userType }) => {
-  const { user, isAuthenticated } = useAuth();
+const ProtectedRoute = ({ children, allowedUserType }) => {
+  const { user } = useAuth();
 
-  if (!isAuthenticated) {
-    return <Navigate to="/" />;
+  // Not logged in
+  if (!user) {
+    return <Navigate to="/login" replace />;
   }
 
-  if (userType && user.userType !== userType) {
-    return <Navigate to="/" />;
+  // Role restriction
+  if (allowedUserType && user.userType !== allowedUserType) {
+    return <Navigate to="/login" replace />;
   }
 
   return children;

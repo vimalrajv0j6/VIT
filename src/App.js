@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 import { QueueProvider } from "./context/QueueContext";
@@ -9,7 +9,6 @@ import { InventoryProvider } from "./context/InventoryContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 
-/* PAGES */
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import QueueStatus from "./pages/QueueStatus";
@@ -20,23 +19,37 @@ import Inventory from "./pages/Inventory";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 
+import UserRegister from "./pages/UserRegister";
+import UserDashboard from "./pages/UserDashboard";
+
 function App() {
   return (
     <AuthProvider>
       <QueueProvider>
         <BedProvider>
           <InventoryProvider>
-            <Router>
+            <BrowserRouter>
               <Routes>
 
                 {/* LOGIN */}
                 <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<UserRegister />} />
 
-                {/* DASHBOARD */}
+                {/* USER DASHBOARD */}
+                <Route
+                  path="/user/dashboard"
+                  element={
+                    <ProtectedRoute allowedUserType="user">
+                      <UserDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* HOSPITAL DASHBOARD */}
                 <Route
                   path="/dashboard"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <Dashboard />
                       </Layout>
@@ -47,7 +60,7 @@ function App() {
                 <Route
                   path="/queue"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <QueueStatus />
                       </Layout>
@@ -58,7 +71,7 @@ function App() {
                 <Route
                   path="/doctors"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <DoctorDashboard />
                       </Layout>
@@ -69,7 +82,7 @@ function App() {
                 <Route
                   path="/register-patient"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <PatientRegister />
                       </Layout>
@@ -80,7 +93,7 @@ function App() {
                 <Route
                   path="/beds"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <BedManagement />
                       </Layout>
@@ -91,7 +104,7 @@ function App() {
                 <Route
                   path="/inventory"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <Inventory />
                       </Layout>
@@ -102,7 +115,7 @@ function App() {
                 <Route
                   path="/reports"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <Reports />
                       </Layout>
@@ -113,7 +126,7 @@ function App() {
                 <Route
                   path="/settings"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute allowedUserType="hospital">
                       <Layout>
                         <Settings />
                       </Layout>
@@ -125,7 +138,7 @@ function App() {
                 <Route path="*" element={<Navigate to="/login" />} />
 
               </Routes>
-            </Router>
+            </BrowserRouter>
           </InventoryProvider>
         </BedProvider>
       </QueueProvider>
